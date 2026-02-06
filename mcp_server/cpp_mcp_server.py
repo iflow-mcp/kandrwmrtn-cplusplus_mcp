@@ -90,6 +90,24 @@ def find_and_configure_libclang():
             Config.set_library_file(path)
             return True
     
+    # Try to find libclang in clang package (pip installed)
+    try:
+        import clang.cindex
+        clang_native_dir = os.path.dirname(clang.cindex.__file__)
+        if system == "Linux":
+            clang_libclang = os.path.join(clang_native_dir, "native", "libclang.so")
+        elif system == "Darwin":
+            clang_libclang = os.path.join(clang_native_dir, "native", "libclang.dylib")
+        else:
+            clang_libclang = os.path.join(clang_native_dir, "native", "libclang.dll")
+        
+        if os.path.exists(clang_libclang):
+            print(f"Using libclang from clang package at: {clang_libclang}", file=sys.stderr)
+            Config.set_library_file(clang_libclang)
+            return True
+    except Exception as e:
+        print(f"Could not find libclang in clang package: {e}", file=sys.stderr)
+    
     print("No bundled libclang found, searching system...", file=sys.stderr)
     
     # Fallback to system-installed libraries
@@ -1647,6 +1665,11 @@ async def main():
     
     async with stdio_server() as (read_stream, write_stream):
         await server.run(read_stream, write_stream, server.create_initialization_options())
+
+
+def run_main():
+    """Entry point for console script - wraps async main()"""
+    asyncio.run(main())
 
 if __name__ == "__main__":
     asyncio.run(main())
